@@ -1,3 +1,8 @@
+v1.18.7
+- Added new restore instructions
+- Updated WordPress core to 7.2.0
+- Updated npm packages
+
 v1.18.6
 - Updated npm packages
 - Updated WordPress core to 7.1.5
