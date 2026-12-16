@@ -1,3 +1,6 @@
+v1.18.8
+- Fixed issue with cross-spawn import statement
+
 v1.18.7
 - Added new restore instructions
 - Updated WordPress core to 7.2.0
