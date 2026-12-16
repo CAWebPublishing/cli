@@ -1,3 +1,6 @@
+v1.18.9
+- Updated npm packages
+
 v1.18.8
 - Fixed issue with cross-spawn import statement
 
