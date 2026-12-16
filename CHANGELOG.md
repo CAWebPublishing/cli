@@ -1,3 +1,6 @@
+v1.18.11
+- Updated npm packages
+
 v1.18.10
 - Fixed issue with cross-spawn sync reference 
 - Updated npm packages
