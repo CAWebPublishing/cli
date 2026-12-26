@@ -4,6 +4,8 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
 ### Added
 - Restore `caweb build` with shared Webpack defaults and per-build project configuration overrides.
 - Restore the CLI package configuration for WordPress versions and defaults.
@@ -15,6 +17,8 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Startup failure reporting, child exit-status propagation, and focused launcher tests.
 
 ### Changed
+- Align Storybook peers and development dependencies with the Vite-based
+  `@caweb/storybook` 1.1.0 integration and use `@caweb/webpack` 3.2.
 - Create a version-named branch after publishing, without changing an existing branch.
 - Ignore local wp-env configuration files in the CLI repository.
 - Restore the historical 1.x release notes in Keep a Changelog format.
