@@ -1,7 +1,7 @@
 {
   "name": "@caweb/cli",
   "version": "2.0.0",
-  "description": "CAWeb command-line tools for Storybook and WordPress development",
+  "description": "CAWeb command-line tools for builds, Storybook, and WordPress development",
   "type": "module",
   "main": "./lib/storybook/start.js",
   "exports": "./lib/storybook/start.js",
@@ -46,8 +46,12 @@
     }
   },
   "dependencies": {
+    "@caweb/webpack": "^3.0.0",
     "@inquirer/prompts": "^7.10.1",
-    "@wordpress/env": "^12.4.1"
+    "@wordpress/env": "^12.4.1",
+    "webpack": "^5.114.1",
+    "webpack-cli": "^7.3.3",
+    "webpack-merge": "^6.0.1"
   },
   "peerDependencies": {
     "@caweb/storybook": "^1.0.1",
@@ -55,7 +59,6 @@
   },
   "devDependencies": {
     "@caweb/storybook": "^1.0.1",
-    "@caweb/webpack": "^3.0.0",
     "@storybook/react-webpack5": "11.0.7",
     "storybook": "11.0.7"
   },

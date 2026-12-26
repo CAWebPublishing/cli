@@ -3,15 +3,24 @@ import fs from 'node:fs';
 import { startStorybook } from '../lib/storybook/start.js';
 
 const [command, ...args] = process.argv.slice(2);
-const help = 'Usage: caweb design [Storybook dev options]\n' +
+const help = 'Usage: caweb build [Webpack build options]\n' +
+  '       caweb design [Storybook dev options]\n' +
   '       caweb env <wp-env command> [options]\n\n' +
-  'Starts Storybook or manages a CAWeb WordPress environment in the current project.';
+  'Builds the project, starts Storybook, or manages a CAWeb WordPress environment.';
 
 try {
   if (!command || command === '--help' || command === '-h') {
     console.log(help);
   } else if (command === '--version' || command === '-v') {
     console.log(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+  } else if (command === 'build') {
+    const { build } = await import('../lib/webpack/build.js');
+    const { code, signal } = await build(args);
+    if (signal) {
+      process.kill(process.pid, signal);
+    } else {
+      process.exitCode = code ?? 1;
+    }
   } else if (command === 'design') {
     const { code, signal } = await startStorybook(args);
     if (signal) {

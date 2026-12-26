@@ -1,16 +1,18 @@
 # @caweb/cli
 
-CAWeb development commands for Storybook and WordPress. Version 2 removes the
-previous Webpack, audit, block, site, and synchronization commands.
+CAWeb development commands for Webpack builds, Storybook, and WordPress.
+Version 2 removes the previous audit, block, site, and synchronization commands.
 Node 24.18 or newer is required.
 
 ## Usage
 
-Install the CLI and its shared Storybook tooling in the consuming project:
+Install the CLI in the consuming project. For Storybook, also install its shared
+tooling and renderer:
 
 ```bash
 npm install --save-dev @caweb/cli @caweb/storybook @caweb/webpack webpack \
   storybook@11.0.7 @storybook/react-webpack5@11.0.7
+npx caweb build
 npx caweb design
 npx caweb design --port 6007 --host 127.0.0.1
 ```
@@ -20,6 +22,7 @@ For npm scripts:
 ```json
 {
   "scripts": {
+    "build": "caweb build",
     "design": "caweb design"
   }
 }
@@ -28,7 +31,30 @@ For npm scripts:
 `caweb --help` and `caweb --version` do not start Storybook. Arguments after
 `design` are forwarded to `storybook dev`, except the obsolete `--no-open` flag.
 
-## Project configuration
+## Webpack builds
+
+`caweb build` uses the CLI's installed `@caweb/webpack` configuration and
+Webpack tooling. By default it emits development and production assets in
+`build/`; use `--mode development` or `--mode production` for one build.
+Other Webpack CLI options are forwarded.
+
+The CLI automatically loads `webpack.config.cjs` or `webpack.config.js` from
+the project root, preferring `.cjs` if both exist. An explicit `--config` or
+`-c` selects a configuration instead. Export an object or a function returning
+one, containing only project overrides:
+
+```js
+export default {
+  entry: { app: './src/app.js' },
+};
+```
+
+Overrides are merged into each build. A custom `entry` replaces the shared
+default rather than adding to it. Configuration functions receive Webpack's
+`env` and `argv`; an array of two overrides maps to development and production.
+Avoid importing and merging the shared config yourself, as the CLI does that.
+
+## Storybook configuration
 
 Create `storybook.config.js` at the project root:
 
@@ -80,10 +106,9 @@ owns CAWeb builders, middleware, preview helpers, and schemas; this CLI does not
 duplicate or re-export them, or require the design system.
 
 The primary layering is Webpack -> Storybook -> CLI -> design-system: Storybook
-peers on Webpack tooling, CLI peers on Storybook tooling, and the design system
-uses CLI commands. Projects still declare tools they directly import or execute,
-rather than depending on npm hoisting. These remain development dependencies or
-optional tooling peers for runtime-only design-system consumers.
+peers on Webpack tooling, CLI peers on Storybook tooling and supplies its build
+tooling, and the design system uses CLI commands. Projects still declare tools
+they directly import or execute, rather than depending on npm hoisting.
 
 ## Library API
 
@@ -141,9 +166,7 @@ Tests use fixture executables; they do not start a real Storybook server.
 Until version 2 is published, consuming projects can install the local
 `caweb-cli-2.0.0.tgz` produced by `npm pack`.
 
-Development uses the published Storybook and Webpack packages. The direct
-Webpack development dependency supplies Storybook's peer for local testing; it
-is not an additional CLI runtime peer.
+Development uses the published Storybook and Webpack packages.
 
 GitHub Actions installs dependencies and tests pull requests, pushes to `main`,
 and manually dispatched runs. After tests pass on a push to `main`, it publishes

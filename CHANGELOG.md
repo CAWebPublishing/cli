@@ -5,6 +5,7 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Restore `caweb build` with shared Webpack defaults and per-build project configuration overrides.
 - Restore the CLI package configuration for WordPress versions and defaults.
 - Restore CAWeb and Divi WordPress environment management under `caweb env`, excluding site synchronization.
 - Add shared repository instructions and test-gated npm publishing with GitHub releases.
@@ -25,7 +26,7 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Publish the reorganized CLI as version 2.
 
 ### Removed
-- Previous Webpack, audit, block, site, sync, and script-generation commands.
+- Previous Webpack serve, audit, block, site, sync, and script-generation commands.
 
 ## [2.0.0] - 2026-12-23
 
