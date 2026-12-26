@@ -10,8 +10,8 @@ Install the CLI in the consuming project. For Storybook, also install its shared
 tooling and renderer:
 
 ```bash
-npm install --save-dev @caweb/cli @caweb/storybook @caweb/webpack webpack \
-  storybook@11.0.7 @storybook/react-webpack5@11.0.7
+npm install --save-dev @caweb/cli @caweb/storybook @caweb/webpack webpack vite \
+  storybook@11.0.8 @storybook/react-vite@11.0.8
 npx caweb build
 npx caweb design
 npx caweb design --port 6007 --host 127.0.0.1
@@ -70,7 +70,7 @@ export default {
 };
 ```
 
-Main settings default to the React/Webpack framework. The shared CAWeb preset is
+Main settings default to the React/Vite framework. The shared CAWeb preset is
 registered automatically; configure it through `caweb`, not `main.addons`.
 Paths are relative to the root config file.
 
@@ -101,14 +101,15 @@ the existing native Storybook configuration behavior is unchanged.
 - Preserves child exit codes/signals and reports startup failures.
 
 `@caweb/storybook` and upstream `storybook` are required peers. Configure the
-shared preset and the React/Webpack renderer in the project. The shared package
+shared preset and the React/Vite framework in the project. The shared package
 owns CAWeb builders, middleware, preview helpers, and schemas; this CLI does not
 duplicate or re-export them, or require the design system.
 
-The primary layering is Webpack -> Storybook -> CLI -> design-system: Storybook
-peers on Webpack tooling, CLI peers on Storybook tooling and supplies its build
-tooling, and the design system uses CLI commands. Projects still declare tools
-they directly import or execute, rather than depending on npm hoisting.
+The CLI's Webpack build tooling is separate from Storybook's Vite framework.
+The CLI provides `caweb build` through `@caweb/webpack`; Storybook uses the
+shared `@caweb/storybook` preset with `@storybook/react-vite`. The design system
+uses CLI commands. Projects still declare tools they directly import or
+execute, rather than depending on npm hoisting.
 
 ## Library API
 

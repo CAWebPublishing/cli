@@ -19,7 +19,7 @@ function fixture(t, { installed = true } = {}) {
     const directory = path.join(root, 'node_modules/storybook');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({
-      name: 'storybook', version: '11.0.7', type: 'module',
+      name: 'storybook', version: '11.0.8', type: 'module',
       exports: { './package.json': './package.json' }, bin: { storybook: 'bin.js' },
     }));
     fs.writeFileSync(path.join(directory, 'bin.js'), `
