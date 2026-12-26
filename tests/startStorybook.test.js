@@ -10,6 +10,7 @@ import { startStorybook } from '@caweb/cli';
 
 const packageRoot = path.resolve(import.meta.dirname, '..');
 const cli = path.join(packageRoot, 'bin/caweb.js');
+const packageVersion = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
 
 function fixture(t, { installed = true } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'caweb cli test ')));
@@ -96,7 +97,11 @@ test('help and version are available without Storybook, and removed commands fai
   for (const args of [[], ['--help'], ['--version']]) {
     const result = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, args.includes('--version') ? /2\.0\.0/ : /caweb design/);
+    if (args.includes('--version')) {
+      assert.equal(result.stdout.trim(), packageVersion);
+    } else {
+      assert.match(result.stdout, /caweb design/);
+    }
   }
   const unsupported = spawnSync(process.execPath, [cli, 'audit'], { cwd, encoding: 'utf8' });
   assert.equal(unsupported.status, 1);
