@@ -20,6 +20,12 @@ function run(cwd, ...args) {
   });
 }
 
+test('shared Webpack resolves from a registry rather than a local tarball', () => {
+  const lock = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../package-lock.json'), 'utf8'));
+  const webpack = lock.packages['node_modules/@caweb/webpack'];
+  assert.match(webpack.resolved, /^https?:\/\//);
+});
+
 test('build emits development and production assets with shared defaults', (t) => {
   const cwd = fixture(t);
   fs.mkdirSync(path.join(cwd, 'src/scripts'), { recursive: true });

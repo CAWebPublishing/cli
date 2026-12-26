@@ -26,6 +26,9 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Require shared `@caweb/storybook` and upstream Storybook peers, establishing the Webpack -> Storybook -> CLI -> design-system layering without re-exporting tooling APIs.
 - Publish the reorganized CLI as version 2.
 
+### Fixed
+- Resolve the shared Webpack package from npm instead of a local tarball in the lockfile.
+
 ### Removed
 - Previous Webpack serve, audit, block, site, sync, and script-generation commands.
 
