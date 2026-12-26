@@ -98,9 +98,9 @@ test('help and version are available without Storybook, and removed commands fai
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, args.includes('--version') ? /2\.0\.0/ : /caweb design/);
   }
-  const unsupported = spawnSync(process.execPath, [cli, 'build'], { cwd, encoding: 'utf8' });
+  const unsupported = spawnSync(process.execPath, [cli, 'audit'], { cwd, encoding: 'utf8' });
   assert.equal(unsupported.status, 1);
-  assert.match(unsupported.stderr, /Unknown command: build/);
+  assert.match(unsupported.stderr, /Unknown command: audit/);
 });
 
 test('the npm tarball ships only launcher code and documentation', (t) => {
@@ -114,6 +114,8 @@ test('the npm tarball ships only launcher code and documentation', (t) => {
   const artifact = packages.find((entry) => entry.name === '@caweb/cli');
   assert.ok(artifact.files.some((file) => file.path === 'bin/caweb.js'));
   assert.ok(artifact.files.some((file) => file.path === 'lib/storybook/start.js'));
+  assert.ok(artifact.files.some((file) => file.path === 'lib/webpack/build.js'));
+  assert.ok(artifact.files.some((file) => file.path === 'lib/webpack/config.js'));
   assert.ok(artifact.files.every((file) => /^(bin\/|lib\/|package\.json$|README\.md$|CHANGELOG\.md$)/.test(file.path)));
 });
 

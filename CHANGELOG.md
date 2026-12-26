@@ -5,6 +5,7 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Restore `caweb build` with shared Webpack defaults and per-build project configuration overrides.
 - Restore the CLI package configuration for WordPress versions and defaults.
 - Restore CAWeb and Divi WordPress environment management under `caweb env`, excluding site synchronization.
 - Add shared repository instructions and test-gated npm publishing with GitHub releases.
@@ -14,6 +15,7 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Startup failure reporting, child exit-status propagation, and focused launcher tests.
 
 ### Changed
+- Create a version-named branch after publishing, without changing an existing branch.
 - Ignore local wp-env configuration files in the CLI repository.
 - Restore the historical 1.x release notes in Keep a Changelog format.
 - Require Node 24.18 or newer for the WordPress environment dependencies.
@@ -24,8 +26,11 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Require shared `@caweb/storybook` and upstream Storybook peers, establishing the Webpack -> Storybook -> CLI -> design-system layering without re-exporting tooling APIs.
 - Publish the reorganized CLI as version 2.
 
+### Fixed
+- Resolve the shared Webpack package from npm instead of a local tarball in the lockfile.
+
 ### Removed
-- Previous Webpack, audit, block, site, sync, and script-generation commands.
+- Previous Webpack serve, audit, block, site, sync, and script-generation commands.
 
 ## [2.0.0] - 2026-12-23
 

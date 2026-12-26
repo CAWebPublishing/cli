@@ -81,3 +81,7 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$tag" "${args[@]}"
+      - name: Create version branch
+        env:
+          VERSION: ${{ needs.publish-npm.outputs.version }}
+        run: bash .github/scripts/create-version-branch.sh "$VERSION" "$GITHUB_SHA"
