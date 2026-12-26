@@ -1,0 +1,83 @@
+name: Test and publish CLI package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  publish-npm:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      prerelease: ${{ steps.package.outputs.prerelease }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+      - name: Prepare package version
+        id: package
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          if git show-ref --verify --quiet "refs/tags/$tag" &&
+            [ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]; then
+            echo "Tag $tag already points to a different commit" >&2
+            exit 1
+          fi
+          case "${version%%+*}" in
+            *-*) npm_tag=beta; prerelease=true ;;
+            *) npm_tag=latest; prerelease=false ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=$npm_tag" >> "$GITHUB_OUTPUT"
+      - name: Publish to npm
+        env:
+          NPM_TAG: ${{ steps.package.outputs.npm_tag }}
+        run: npm publish --tag "$NPM_TAG"
+
+  create-release:
+    needs: publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.publish-npm.outputs.version }}
+          PRERELEASE: ${{ needs.publish-npm.outputs.prerelease }}
+        run: |
+          tag="v$VERSION"
+          args=(--target "$GITHUB_SHA" --title "$tag" --generate-notes)
+          if [ "$PRERELEASE" = true ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$tag" "${args[@]}"
