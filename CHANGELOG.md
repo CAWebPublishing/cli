@@ -15,6 +15,7 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Startup failure reporting, child exit-status propagation, and focused launcher tests.
 
 ### Changed
+- Create a version-named branch after publishing, without changing an existing branch.
 - Ignore local wp-env configuration files in the CLI repository.
 - Restore the historical 1.x release notes in Keep a Changelog format.
 - Require Node 24.18 or newer for the WordPress environment dependencies.

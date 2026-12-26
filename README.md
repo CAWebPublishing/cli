@@ -170,8 +170,10 @@ Development uses the published Storybook and Webpack packages.
 
 GitHub Actions installs dependencies and tests pull requests, pushes to `main`,
 and manually dispatched runs. After tests pass on a push to `main`, it publishes
-to npm and creates a GitHub release. Prerelease versions use the npm `beta` tag;
-other versions use `latest`. Configure an npm trusted publisher for
+to npm, creates a GitHub release, and creates a branch named for the package
+version at the published commit. An existing version branch is left unchanged.
+Prerelease versions use the npm `beta` tag; other versions use `latest`.
+Configure an npm trusted publisher for
 `CAWebPublishing/cli` with the workflow filename `publish.yml` and allow
 direct `npm publish`. Each published version must be new; npm does not permit
 republishing the same version.
