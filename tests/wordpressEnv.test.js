@@ -13,6 +13,11 @@ const { loadConfig } = require('@wordpress/env/lib/config');
 const cli = path.resolve(import.meta.dirname, '../bin/caweb.js');
 const ok = { code: 0, signal: null };
 
+/**
+ * Create a temporary WordPress project directory cleaned up after the test.
+ * @param {import('node:test').TestContext} t Test context used for cleanup.
+ * @returns {string} Consumer project directory.
+ */
 function fixture(t) {
   const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'caweb-env-test-')));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
@@ -27,6 +32,7 @@ test('start generates CAWeb configuration and configures WordPress after wp-env 
     port: 8088,
   }));
   const calls = [];
+  /** Record wp-env invocations without starting Docker. */
   const execute = async (args, context) => {
     calls.push({ args, context });
     return ok;
@@ -123,6 +129,7 @@ test('failed starts and disabled scripts do not run CAWeb setup', async (t) => {
 test('shell, clean, and native wp-env arguments are forwarded', async (t) => {
   const cwd = fixture(t);
   const calls = [];
+  /** Record forwarded arguments without starting wp-env. */
   const execute = async (args) => { calls.push(args); return ok; };
   await runWordPressEnvironment(['shell', 'tests', '--debug'], { cwd, execute });
   await runWordPressEnvironment(['clean', 'development'], { cwd, execute });
@@ -142,6 +149,7 @@ test('invalid start options and malformed override fail before overwriting confi
   const cwd = fixture(t);
   const config = path.join(cwd, '.wp-env.json');
   fs.writeFileSync(config, '{"existing":true}');
+  /** Reject unexpected wp-env invocations while validating inputs. */
   const execute = async () => { throw new Error('must not start'); };
   for (const args of [
     ['start', '--subdomain'], ['start', '--sync'], ['start', '--config=other.json'],
