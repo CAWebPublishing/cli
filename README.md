@@ -6,12 +6,11 @@ Node 24.18 or newer is required.
 
 ## Usage
 
-Install the CLI in the consuming project. For Storybook, also install its shared
-tooling and renderer:
+Install the CLI to use its commands. Storybook, Webpack, and WordPress
+environment tooling are installed as CLI dependencies:
 
 ```bash
-npm install --save-dev @caweb/cli @caweb/storybook @caweb/webpack webpack vite \
-  storybook@11.0.8 @storybook/react-vite@11.0.8
+npm install --save-dev @caweb/cli
 npx caweb build
 npx caweb design
 npx caweb design --port 6007 --host 127.0.0.1
@@ -80,11 +79,13 @@ Node-evaluated root config. Main configuration is evaluated by the Storybook
 child after environment loading, so its hooks and environment access remain
 intact.
 
-CLI generates temporary main/middleware adapters and removes them on normal
-completion, startup errors, or handled SIGINT/SIGTERM. Storybook's generated lock
-contents are preserved in root `storybook.lock`. No maintained `.storybook`
-folder is required. Optionally ignore `.caweb-storybook-*/` for leftovers after a
-forced kill or system crash.
+CLI generates temporary main/middleware adapters under the stable
+`.caweb-storybook/` directory, using isolated subdirectories for concurrent
+runs. It removes each run on normal completion, startup errors, or handled
+SIGINT/SIGTERM, and prunes stale runs on the next start. Storybook's generated
+lock contents are preserved in root `storybook.lock`. No maintained `.storybook`
+folder is required. Ignore `.caweb-storybook/` for leftovers after a forced kill
+or system crash.
 
 An explicit `-c`/`--config-dir` bypasses the root bridge. Without a root config,
 the existing native Storybook configuration behavior is unchanged.
@@ -96,14 +97,17 @@ the existing native Storybook configuration behavior is unchanged.
 - Explicit port/host flags take precedence over `SB_DEV_PORT`/`SB_DEV_HOST`.
 - Defaults to port `6006`; host binding is optional.
 - Forces `CI=true` and `BROWSER=none` to prevent duplicate browser tabs.
-- Resolves the project's installed Storybook executable and invokes it directly
-  with Node, without requiring PATH lookup or a Windows command shell.
+- Resolves the project's Storybook executable when present, otherwise uses the
+  CLI's dependency, and invokes it directly with Node.
 - Preserves child exit codes/signals and reports startup failures.
 
-`@caweb/storybook` and upstream `storybook` are required peers. Configure the
-shared preset and the React/Vite framework in the project. The shared package
+The CLI installs `@caweb/storybook` and its React/Vite Storybook stack. Configure
+the shared preset and the React/Vite framework in the project. The shared package
 owns CAWeb builders, middleware, preview helpers, and schemas; this CLI does not
 duplicate or re-export them, or require the design system.
+
+Projects with their own Storybook installation must use compatible 11.1.x
+Storybook and React/Vite framework versions; upgrade existing 11.0.x installs.
 
 The CLI's Webpack build tooling is separate from Storybook's Vite framework.
 The CLI provides `caweb build` through `@caweb/webpack`; Storybook uses the
@@ -164,8 +168,6 @@ npm pack
 ```
 
 Tests use fixture executables; they do not start a real Storybook server.
-Until version 2 is published, consuming projects can install the local
-`caweb-cli-2.0.0.tgz` produced by `npm pack`.
 
 Development uses the published Storybook and Webpack packages.
 
