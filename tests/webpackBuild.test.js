@@ -7,6 +7,11 @@ import test from 'node:test';
 
 const cli = path.resolve(import.meta.dirname, '../bin/caweb.js');
 
+/**
+ * Create a disposable consumer project for CLI build integration tests.
+ * @param {import('node:test').TestContext} t Test context used for cleanup.
+ * @returns {string} Consumer project directory.
+ */
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'caweb build test ')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -14,6 +19,12 @@ function fixture(t) {
   return root;
 }
 
+/**
+ * Run `caweb build` and capture its output for assertions.
+ * @param {string} cwd Consumer project directory.
+ * @param {...string} args Build arguments.
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} Captured process result.
+ */
 function run(cwd, ...args) {
   return spawnSync(process.execPath, [cli, 'build', ...args], {
     cwd, encoding: 'utf8', timeout: 120_000,

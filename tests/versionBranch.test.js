@@ -7,16 +7,34 @@ import test from 'node:test';
 
 const script = path.resolve(import.meta.dirname, '../.github/scripts/create-version-branch.sh');
 
+/**
+ * Run a command inside a fixture repository and capture its output.
+ * @param {string} cwd Working directory.
+ * @param {string} executable Command to run.
+ * @param {string[]} args Command arguments.
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} Captured process result.
+ */
 function command(cwd, executable, args) {
   return spawnSync(executable, args, { cwd, encoding: 'utf8' });
 }
 
+/**
+ * Run Git and fail the test immediately when the command exits unsuccessfully.
+ * @param {string} cwd Working directory.
+ * @param {...string} args Git arguments.
+ * @returns {string} Trimmed standard output.
+ */
 function git(cwd, ...args) {
   const result = command(cwd, 'git', args);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
 
+/**
+ * Create a disposable working repository and bare remote for branch tests.
+ * @param {import('node:test').TestContext} t Test context used for cleanup.
+ * @returns {{root: string, remote: string, work: string}} Fixture paths.
+ */
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'caweb-version-branch-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

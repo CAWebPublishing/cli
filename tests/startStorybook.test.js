@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { startStorybook } from '@caweb/cli';
 
@@ -12,11 +13,18 @@ const packageRoot = path.resolve(import.meta.dirname, '..');
 const cli = path.join(packageRoot, 'bin/caweb.js');
 const packageVersion = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
 
+/**
+ * Create a disposable consumer project with an optional mocked Storybook install.
+ * @param {import('node:test').TestContext} t Test context used for cleanup.
+ * @param {{installed?: boolean}} [options={}] Whether to install the executable stub.
+ * @returns {string} Consumer project directory.
+ */
 function fixture(t, { installed = true } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'caweb cli test ')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, 'package.json'), '{"name":"consumer","type":"module"}');
   if (installed) {
+    // The stub loads generated config and records argv/environment without starting a server.
     const directory = path.join(root, 'node_modules/storybook');
     fs.mkdirSync(directory, { recursive: true });
     fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({
@@ -38,7 +46,7 @@ function fixture(t, { installed = true } = {}) {
       fs.writeFileSync('started.json', JSON.stringify({
         args,
         cwd: process.cwd(),
-        main: main && { stories: main.stories, envMarker: main.envMarker },
+        main: main && { stories: main.stories, envMarker: main.envMarker, framework: main.framework },
         env: Object.fromEntries(['SB_DEV_PORT', 'SB_DEV_HOST', 'TEST_VALUE', 'CI', 'BROWSER']
           .map((key) => [key, process.env[key]])),
       }));
@@ -47,6 +55,16 @@ function fixture(t, { installed = true } = {}) {
     `);
   }
   return root;
+}
+
+/**
+ * Assert that generated Storybook bridge run directories have been cleaned up.
+ * @param {string} root Consumer project directory.
+ * @returns {void}
+ */
+function assertNoBridgeRuns(root) {
+  const bridgeRoot = path.join(root, '.caweb-storybook');
+  assert.ok(!fs.existsSync(bridgeRoot) || fs.readdirSync(bridgeRoot).length === 0);
 }
 
 test('launches the consumer executable without PATH lookup and filters obsolete flags', async (t) => {
@@ -78,21 +96,28 @@ test('local files override base files while shell values and explicit flags reta
   assert.deepEqual(started.args, ['dev', '-p', '6400', '-h=short']);
 });
 
-test('the command preserves child failure codes and reports missing Storybook', async (t) => {
+test('the command preserves child failure codes and reports invalid Storybook executables', async (t) => {
   const cwd = fixture(t);
   const failed = spawnSync(process.execPath, [cli, 'design'], {
     cwd, env: { ...process.env, TEST_EXIT: '7' }, encoding: 'utf8',
   });
   assert.equal(failed.status, 7, failed.stderr);
-  const missing = fixture(t, { installed: false });
-  await assert.rejects(startStorybook([], { cwd: missing, env: {} }), /storybook/);
-  const reported = spawnSync(process.execPath, [cli, 'design'], { cwd: missing, encoding: 'utf8' });
+  const invalid = fixture(t);
+  fs.writeFileSync(path.join(invalid, 'node_modules/storybook/package.json'),
+    JSON.stringify({ name: 'storybook', exports: { './package.json': './package.json' } }));
+  await assert.rejects(startStorybook([], { cwd: invalid, env: {} }), /does not declare its executable/);
+  const reported = spawnSync(process.execPath, [cli, 'design'], { cwd: invalid, encoding: 'utf8' });
   assert.equal(reported.status, 1);
-  assert.match(reported.stderr, /storybook/);
-  assert.ok(!fs.existsSync(path.join(missing, 'started.json')));
+  assert.match(reported.stderr, /does not declare its executable/);
+  assert.ok(!fs.existsSync(path.join(invalid, 'started.json')));
 });
 
-test('help and version are available without Storybook, and removed commands fail explicitly', (t) => {
+test('falls back to the CLI Storybook executable when the consumer has none', async (t) => {
+  const cwd = fixture(t, { installed: false });
+  assert.deepEqual(await startStorybook(['--help'], { cwd, env: {} }), { code: 0, signal: null });
+});
+
+test('help and version are available without consumer Storybook, and removed commands fail explicitly', (t) => {
   const cwd = fixture(t, { installed: false });
   for (const args of [[], ['--help'], ['--version']]) {
     const result = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' });
@@ -132,21 +157,49 @@ test('the root bridge runs configuration in the child environment and cleans up 
   const result = await startStorybook([], { cwd, env: { TEST_LOCK: 'Storybook record bytes' } });
   assert.equal(result.code, 0);
   const started = JSON.parse(fs.readFileSync(path.join(cwd, 'started.json'), 'utf8'));
-  assert.deepEqual(started.main, { stories: ['../stories/*.jsx'], envMarker: 'from-file' });
+  assert.deepEqual(started.main, {
+    stories: ['../../stories/*.jsx'],
+    envMarker: 'from-file',
+    framework: path.dirname(fileURLToPath(import.meta.resolve('@storybook/react-vite/package.json'))),
+  });
   const directory = started.args[started.args.indexOf('--config-dir') + 1];
+  assert.equal(path.dirname(directory), path.join(cwd, '.caweb-storybook'));
   assert.ok(!fs.existsSync(directory));
   assert.equal(fs.readFileSync(path.join(cwd, 'storybook.lock'), 'utf8'), 'Storybook record bytes');
   assert.equal((await startStorybook([], { cwd, env: { TEST_EXIT: '7' } })).code, 7);
-  assert.ok(!fs.readdirSync(cwd).some((entry) => entry.startsWith('.caweb-storybook-')));
+  assertNoBridgeRuns(cwd);
   fs.writeFileSync(path.join(cwd, 'storybook.config.js'), 'export default { main: { stories: "invalid" } };');
   const invalid = spawnSync(process.execPath, [cli, 'design'], { cwd, env: {}, encoding: 'utf8' });
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /main.stories must be an array/);
-  assert.ok(!fs.readdirSync(cwd).some((entry) => entry.startsWith('.caweb-storybook-')));
-  const missing = fixture(t, { installed: false });
-  fs.writeFileSync(path.join(missing, 'storybook.config.js'), 'export default {};');
-  await assert.rejects(startStorybook([], { cwd: missing, env: {} }), /storybook/);
-  assert.ok(!fs.readdirSync(missing).some((entry) => entry.startsWith('.caweb-storybook-')));
+  assertNoBridgeRuns(cwd);
+  const invalidExecutable = fixture(t);
+  fs.writeFileSync(path.join(invalidExecutable, 'storybook.config.js'), 'export default {};');
+  fs.writeFileSync(path.join(invalidExecutable, 'node_modules/storybook/package.json'),
+    JSON.stringify({ name: 'storybook', exports: { './package.json': './package.json' } }));
+  await assert.rejects(startStorybook([], { cwd: invalidExecutable, env: {} }), /does not declare its executable/);
+  assertNoBridgeRuns(invalidExecutable);
+});
+
+test('the bridge resolves the bundled default framework only when the consumer lacks it', async (t) => {
+  const cwd = fixture(t);
+  fs.writeFileSync(path.join(cwd, 'storybook.config.js'),
+    'export default { main: { framework: { name: "@storybook/react-vite", options: { fast: true } } } };');
+  await startStorybook([], { cwd, env: {} });
+  let started = JSON.parse(fs.readFileSync(path.join(cwd, 'started.json'), 'utf8'));
+  assert.deepEqual(started.main.framework, {
+    name: path.dirname(fileURLToPath(import.meta.resolve('@storybook/react-vite/package.json'))),
+    options: { fast: true },
+  });
+
+  // A consumer-installed framework keeps its package name instead of using the CLI's copy.
+  const frameworkDir = path.join(cwd, 'node_modules/@storybook/react-vite');
+  fs.mkdirSync(frameworkDir, { recursive: true });
+  fs.writeFileSync(path.join(frameworkDir, 'package.json'),
+    JSON.stringify({ name: '@storybook/react-vite', exports: { './package.json': './package.json' } }));
+  await startStorybook([], { cwd, env: {} });
+  started = JSON.parse(fs.readFileSync(path.join(cwd, 'started.json'), 'utf8'));
+  assert.deepEqual(started.main.framework, { name: '@storybook/react-vite', options: { fast: true } });
 });
 
 test('explicit native config directories bypass the root bridge in both flag forms', async (t) => {
@@ -156,7 +209,7 @@ test('explicit native config directories bypass the root bridge in both flag for
   fs.writeFileSync(path.join(cwd, 'legacy/main.js'), 'export default { stories: ["./legacy/*.jsx"] };');
   for (const args of [['-c', 'legacy'], ['--config-dir=legacy']]) {
     assert.equal((await startStorybook(args, { cwd, env: {} })).code, 0);
-    assert.ok(!fs.readdirSync(cwd).some((entry) => entry.startsWith('.caweb-storybook-')));
+    assertNoBridgeRuns(cwd);
     const started = JSON.parse(fs.readFileSync(path.join(cwd, 'started.json'), 'utf8'));
     assert.deepEqual(started.main.stories, ['./legacy/*.jsx']);
   }
@@ -180,5 +233,5 @@ test('interrupting the CLI forwards the signal and cleans its generated director
   const [code, signal] = await exited;
   assert.equal(code, null);
   assert.equal(signal, 'SIGTERM');
-  assert.ok(!fs.readdirSync(cwd).some((entry) => entry.startsWith('.caweb-storybook-')));
+  assertNoBridgeRuns(cwd);
 });

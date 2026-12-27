@@ -4,6 +4,16 @@ Notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-27
+
+### Changed
+- Require the Storybook 11.1.x stack instead of the previously supported 11.0.x stack.
+- Install the Storybook React/Vite stack as CLI dependencies, with fallback resolution for nested installs.
+- Use a stable `.caweb-storybook/` adapter directory with isolated subdirectories for concurrent runs.
+- Update Inquirer, Webpack CLI, Webpack, and the shared Webpack package to their latest compatible releases.
+- Add JSDoc to CLI functions and test helpers, with comments for non-obvious behavior.
+- Clarify CLI versus Storybook consumer dependencies in the installation guide.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added

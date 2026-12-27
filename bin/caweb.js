@@ -17,6 +17,7 @@ try {
     const { build } = await import('../lib/webpack/build.js');
     const { code, signal } = await build(args);
     if (signal) {
+      // Re-raise the child signal so callers observe signal termination, not a normal exit code.
       process.kill(process.pid, signal);
     } else {
       process.exitCode = code ?? 1;
@@ -24,6 +25,7 @@ try {
   } else if (command === 'design') {
     const { code, signal } = await startStorybook(args);
     if (signal) {
+      // Re-raise the child signal so callers observe signal termination, not a normal exit code.
       process.kill(process.pid, signal);
     } else {
       process.exitCode = code ?? 1;
@@ -36,6 +38,7 @@ try {
     const { runWordPressEnvironment } = await import('../lib/wordpress/env.js');
     const { code, signal } = await runWordPressEnvironment(args);
     if (signal) {
+      // Re-raise the child signal so callers observe signal termination, not a normal exit code.
       process.kill(process.pid, signal);
     } else {
       process.exitCode = code ?? 1;
