@@ -1,6 +1,6 @@
 {
   "name": "@caweb/cli",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "CAWeb command-line tools for builds, Storybook, and WordPress development",
   "type": "module",
   "main": "./lib/storybook/start.js",
